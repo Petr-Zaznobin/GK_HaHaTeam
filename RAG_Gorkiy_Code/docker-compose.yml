@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - ./qdrant_data:/qdrant/storage
+
+  rag_app:
+    build: .
+    container_name: rag_app
+    depends_on:
+      - qdrant
+    environment:
+      # Qdrant подключение
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - QDRANT_COLLECTION=documents
+
+      # Подключение к внешней облачной Neo4j (не через Docker!)
+      - NEO4J_URI=neo4j+s://2fdfd15a.databases.neo4j.io
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=VttCo-TSuDYCuCUngceKunF8uSmhjj_y1rAQAk0_zws
+
+      # API keys и параметры вашего приложения
+      - YANDEX_API_KEY=AQVN1gbau43SwOY0sVG8Dsr--39TAw6eTIVVzPVP
+      - CLOUD_API_KEY=YzI2NzlmZTMtZDFjYy00OTVjLWE1OGEtY2ViNGMxNDg4ZjRm.50ff5f06ffb89599cea38207a490628e
+      - CLOUD_RU_URL=https://foundation-models.api.cloud.ru/v1
+
+      # Прочие переменные
+      - INPUT_FOLDER=./input_files
+      - TEXT_OUTPUT_FOLDER=./ocr_texts
+      - VECTOR_SIZE=1024
+      - SEMANTIC_BREAKPOINT_TYPE=percentile
+      - SEMANTIC_BREAKPOINT_THRESHOLD=0.6
+      - MAX_RETRIES=30
+      - RETRY_DELAY=10
+      - HYBRID_ALPHA=0.5
+    volumes:
+      - .:/app
+    command: python init.py
